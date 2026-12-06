@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lab Health Cards — Done</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 640px; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
+button, a.btn { padding: 0.5rem 1rem; font-size: 1rem; }
+ul { line-height: 2; }
+</style>
+</head>
+<body>
+<h1>Cards signed</h1>
+<p>Issuer: <code>{{ data.issuer }}</code> &nbsp; Key id: <code>{{ data.kid }}</code></p>
+<p>Each signature was verified by the server before the file was offered.
+Import the files into Apple Health (Files app → share → Health, or
+AirDrop them to your iPhone).</p>
+<ul>
+{% for c in data.cards %}
+  <li><a class="btn" href="/download/{{ upload_id }}/{{ c.name }}">{{ c.name }}</a>
+      — {{ c.observations }} observations, {{ c.date }}</li>
+{% endfor %}
+</ul>
+<form action="/delete/{{ upload_id }}" method="post">
+  <button type="submit">Delete upload and cards from this server</button>
+</form>
+<p><a href="/">Upload another PDF</a></p>
+</body>
+</html>

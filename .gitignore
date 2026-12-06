@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Health-card secrets and local state — never committed.
+*.pem
+*.key
+*.smart-health-card
+uploads/

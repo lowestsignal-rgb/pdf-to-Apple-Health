@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lab Health Cards — Upload</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 640px; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
+h1 { font-size: 1.4rem; }
+.note { background: #f4f4f4; padding: 0.75rem 1rem; border-radius: 6px; }
+.flash { background: #fde8e8; padding: 0.75rem 1rem; border-radius: 6px; }
+button { padding: 0.5rem 1rem; font-size: 1rem; }
+</style>
+</head>
+<body>
+<h1>Lab Health Cards</h1>
+<p>Upload a MyChart lab PDF. Values are extracted from the embedded text
+first; a vision model is used only for scanned/photo pages.
+<strong>Nothing is signed until you review the values on the next page.</strong></p>
+{% with messages = get_flashed_messages() %}
+{% for m in messages %}<p class="flash">{{ m }}</p>{% endfor %}
+{% endwith %}
+<form action="/upload" method="post" enctype="multipart/form-data">
+  <p><input type="file" name="pdf" accept=".pdf,application/pdf" required></p>
+  <p><button type="submit">Extract values</button></p>
+</form>
+<div class="note">
+  <p>Vision: {% if vision_enabled %}{{ vision_model }} (only for scanned pages){% else %}disabled — scanned pages must be transcribed by hand{% endif %}.</p>
+  <p>Uploads live only in a temp directory on this machine and are deleted from the review page when you are done.</p>
+</div>
+</body>
+</html>

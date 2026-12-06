@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lab Health Cards — Review</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 1100px; margin: 2rem auto; padding: 0 1rem; line-height: 1.4; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; }
+th { background: #eee; }
+input, select { width: 100%; box-sizing: border-box; font-size: 0.9rem; }
+input.num { width: 5.5rem; }
+input.date { width: 7rem; }
+.low { background: #fff8e1; }
+.flash { background: #fde8e8; padding: 0.75rem 1rem; border-radius: 6px; }
+.note { background: #f4f4f4; padding: 0.5rem 1rem; border-radius: 6px; }
+button { padding: 0.5rem 1rem; font-size: 1rem; margin: 0.5rem 0.5rem 0.5rem 0; }
+img.page { max-width: 100%; border: 1px solid #ccc; margin: 0.5rem 0; }
+</style>
+</head>
+<body>
+<h1>Review extracted values</h1>
+<p>File: <strong>{{ data.filename }}</strong> &nbsp; Patient: {{ patient.family }}, {{ patient.given|join(' ') }} ({{ patient.birthDate }})</p>
+<p><strong>Check every value against the PDF before signing.</strong>
+Uncheck a row to leave it out. Add a row for anything missed.</p>
+{% with messages = get_flashed_messages() %}
+{% for m in messages %}<p class="flash">{{ m }}</p>{% endfor %}
+{% endwith %}
+{% for note in data.vision_notes %}<p class="note">{{ note }}</p>{% endfor %}
+{% if data.dates %}<p>Collection dates found: {{ data.dates|join(', ') }}</p>{% endif %}
+
+<form action="/review/{{ upload_id }}" method="post">
+<table id="rows">
+  <tr>
+    <th>Use</th><th>Test</th><th>LOINC</th><th>Value</th><th>Unit</th>
+    <th>Date</th><th>Low</th><th>High</th><th>Flag</th><th>Src</th>
+  </tr>
+  {% for c in data.candidates %}
+  <tr class="{{ 'low' if c.confidence == 'low' else '' }}">
+    <td><input type="checkbox" name="include[{{ loop.index0 }}]" checked></td>
+    <td><input name="name[{{ loop.index0 }}]" value="{{ c.name }}" list="tests"></td>
+    <td><input name="loinc[{{ loop.index0 }}]" value="{{ c.loinc or '' }}"></td>
+    <td><input class="num" name="value[{{ loop.index0 }}]" value="{{ c.value if c.value is not none else '' }}"></td>
+    <td><input class="num" name="unit[{{ loop.index0 }}]" value="{{ c.unit or '' }}"></td>
+    <td><input class="date" name="date[{{ loop.index0 }}]" value="{{ c.date or '' }}" placeholder="YYYY-MM-DD"></td>
+    <td><input class="num" name="low[{{ loop.index0 }}]" value="{{ c.low if c.low is not none else '' }}"></td>
+    <td><input class="num" name="high[{{ loop.index0 }}]" value="{{ c.high if c.high is not none else '' }}"></td>
+    <td><select name="flag[{{ loop.index0 }}]">
+      <option value="" {{ 'selected' if not c.flag }}></option>
+      <option value="H" {{ 'selected' if c.flag == 'H' }}>H</option>
+      <option value="L" {{ 'selected' if c.flag == 'L' }}>L</option>
+    </select></td>
+    <td>{{ c.source }} / {{ c.confidence }}</td>
+    <input type="hidden" name="display[{{ loop.index0 }}]" value="{{ c.display or c.name }}">
+    <input type="hidden" name="comparator[{{ loop.index0 }}]" value="{{ c.comparator or '' }}">
+  </tr>
+  {% endfor %}
+</table>
+<datalist id="tests">
+  {% for n in loinc_names %}<option value="{{ n }}">{% endfor %}
+</datalist>
+<p>
+  <button type="button" onclick="addRow()">+ Add row</button>
+  <button type="submit">Review looks right — sign cards</button>
+</p>
+</form>
+
+{% if data.unparsed_lines %}
+<h2>Lines the parser could not place — add by hand if needed</h2>
+<ul>{% for line in data.unparsed_lines %}<li><code>{{ line }}</code></li>{% endfor %}</ul>
+{% endif %}
+
+{% if page_images %}
+<h2>Scanned pages (transcribe by hand if the vision read missed anything)</h2>
+{% for img in page_images %}
+<p>{{ img }}</p>
+<img class="page" src="/vision-image/{{ upload_id }}/{{ img }}" alt="{{ img }}">
+{% endfor %}
+{% endif %}
+
+<script>
+let nextRow = {{ data.candidates|length }};
+function addRow() {
+  const t = document.getElementById('rows');
+  const r = t.insertRow(-1);
+  const i = nextRow++;
+  r.innerHTML =
+    '<td><input type="checkbox" name="include[' + i + ']" checked></td>' +
+    '<td><input name="name[' + i + ']" list="tests"></td>' +
+    '<td><input name="loinc[' + i + ']"></td>' +
+    '<td><input class="num" name="value[' + i + ']"></td>' +
+    '<td><input class="num" name="unit[' + i + ']"></td>' +
+    '<td><input class="date" name="date[' + i + ']" placeholder="YYYY-MM-DD"></td>' +
+    '<td><input class="num" name="low[' + i + ']"></td>' +
+    '<td><input class="num" name="high[' + i + ']"></td>' +
+    '<td><select name="flag[' + i + ']"><option value=""></option><option value="H">H</option><option value="L">L</option></select></td>' +
+    '<td>manual</td>' +
+    '<input type="hidden" name="display[' + i + ']" value="">' +
+    '<input type="hidden" name="comparator[' + i + ']" value="">';
+}
+</script>
+</body>
+</html>
